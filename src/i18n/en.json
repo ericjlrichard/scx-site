@@ -86,7 +86,9 @@
     "codeOfConduct": "Code of Conduct",
     "register": "Register",
     "troupes": "Troupes",
-    "schedule": "Schedule"
+    "schedule": "Schedule",
+    "scheduleClasses": "Classes",
+    "scheduleStudio": "Studio"
   },
 
   "common": {

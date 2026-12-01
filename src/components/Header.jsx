@@ -10,6 +10,7 @@ import { Link, useLocation, useParams } from "react-router-dom";
 import { useI18n } from "../i18n/useI18n";
 import MenuItems from "./MenuItems"; // used for mobile only
 import { LangToggle } from "../i18n/useI18n";
+import { STUDIO_SCHEDULE_URL } from "./MenuItems";
 
 export default function Header() {
   const { t } = useI18n();
@@ -79,6 +80,10 @@ export default function Header() {
       key: "schedule",
       label: t("nav.schedule", "Schedule"),
       to: `${prefix || "/"}#schedule`,
+      submenu: [
+        { label: t("nav.scheduleClasses", "Classes"), to: `${prefix || "/"}#schedule` },
+        { label: t("nav.scheduleStudio", "Studio"), to: STUDIO_SCHEDULE_URL },
+      ],
     },
 
     {

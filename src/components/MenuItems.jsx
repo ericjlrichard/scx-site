@@ -2,6 +2,11 @@ import { Link, useParams } from "react-router-dom";
 import { useI18n } from "../i18n/useI18n";
 import { useState } from "react";
 
+// The studio's public schedule, on the Dome app -- the Schedule menu's
+// "Studio" link, next to the class schedule. Shared with Header.jsx's
+// desktop menu.
+export const STUDIO_SCHEDULE_URL = "https://dome.swingconnexion.com/schedule-public";
+
 export default function MenuItems({
   className = "",
   itemClassName = "",
@@ -48,7 +53,14 @@ export default function MenuItems({
         { kind: "link", to: `${prefix}/codeofconduct`, label: t("nav.codeOfConduct") },
       ],
     },
-    { kind: "link", to: `${prefix || "/"}#schedule`, label: t("nav.schedule") },
+    {
+      kind: "menu",
+      label: t("nav.schedule"),
+      children: [
+        { kind: "link", to: `${prefix || "/"}#schedule`, label: t("nav.scheduleClasses") },
+        { kind: "link", to: STUDIO_SCHEDULE_URL, label: t("nav.scheduleStudio") },
+      ],
+    },
     { kind: "link", to: `${prefix}/contact`, label: t("nav.contact") },
     { kind: "link", to: `${prefix}/faq`, label: t("nav.faq") },
 
