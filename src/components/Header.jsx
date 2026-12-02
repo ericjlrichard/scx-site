@@ -10,7 +10,7 @@ import { Link, useLocation, useParams } from "react-router-dom";
 import { useI18n } from "../i18n/useI18n";
 import MenuItems from "./MenuItems"; // used for mobile only
 import { LangToggle } from "../i18n/useI18n";
-import { STUDIO_SCHEDULE_URL } from "./MenuItems";
+import { STUDIO_SCHEDULE_URL, NEW_TAB } from "./navLinks";
 
 export default function Header() {
   const { t } = useI18n();
@@ -82,7 +82,7 @@ export default function Header() {
       to: `${prefix || "/"}#schedule`,
       submenu: [
         { label: t("nav.scheduleClasses", "Classes"), to: `${prefix || "/"}#schedule` },
-        { label: t("nav.scheduleStudio", "Studio"), to: STUDIO_SCHEDULE_URL },
+        { label: t("nav.scheduleStudio", "Studio"), to: STUDIO_SCHEDULE_URL, newTab: true },
       ],
     },
 
@@ -284,6 +284,7 @@ export default function Header() {
                     <li key={it.to}>
                       <Link
                         to={it.to}
+                        {...(it.newTab && NEW_TAB)}
                         className="px-4 py-2 rounded-xl hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
                       >
                         {it.label}
