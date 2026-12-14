@@ -50,7 +50,6 @@ export default function Contact() {
         {
           subject, // <-- used in EmailJS template subject/body
           name: values.name,
-          firstname: values.firstname,
           email: values.email,
           message: values.message,
         },
@@ -64,7 +63,7 @@ export default function Contact() {
           EMAILJS.SERVICE_ID,
           EMAILJS.TEMPLATE_REPLY,
           {
-            to_name: `${values.firstname} ${values.name}`,
+            to_name: values.name,
             subject,
             email: values.email,
           },
@@ -146,7 +145,6 @@ export default function Contact() {
               className="mt-6 md:mt-8 grid gap-3 max-w-xl"
               onSubmit={handleSubmit}
             >
-              <Field id="firstname" label={form.firstName || "prénom"} />
               <Field id="name" label={form.name || "nom"} />
               <Field id="email" label={form.email || "courriel"} type="email" />
               <Field

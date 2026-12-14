@@ -229,7 +229,6 @@
       },
       "form": {
         "name": "name",
-        "firstName": "first name",
         "email": "email",
         "message": "message",
         "submit": "Send"

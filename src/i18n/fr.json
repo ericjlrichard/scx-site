@@ -231,7 +231,6 @@
       },
       "form": {
         "name": "nom",
-        "firstName": "prénom",
         "email": "courriel",
         "message": "message",
         "submit": "Envoyer"
