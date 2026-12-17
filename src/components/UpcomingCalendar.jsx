@@ -2,7 +2,8 @@
 //
 // Used on: Landing (homepage) and GroupClasses page.
 // Data sources:
-//   - GET /public/classes   → regular and summer classes (filtered to not-yet-past)
+//   - GET /public/classes   → regular and summer classes (filtered: see buildEvents)
+//   - GET /public/schedule-settings → how many weeks a started class stays on
 //   - GET /public/troupes   → summer troupes (displayed by their recurring weekday)
 //
 // Layout:
@@ -185,16 +186,29 @@ function getEventColor(e) {
   return COLORS.future;
 }
 
-function buildEvents(apiClasses, lang) {
+// A date key a number of days after another.
+function addDays(dateKey, days) {
+  return toLocalDateKey(new Date(new Date(dateKey + "T12:00:00").getTime() + days * 86400000));
+}
+
+// Which classes the schedule shows:
+//   - none past their last week (start date + duration in weeks);
+//   - a class that has started stays on for weeksAfterStart weeks, since
+//     people still sign up late, then drops off;
+//   - except a class whose start date is hidden in Dome (show_start_date
+//     off: ongoing, like the free intro), which stays until its last week.
+const DEFAULT_WEEKS_AFTER_START = 3; // Dome → Preferences → classes → schedule_weeks_after_start
+
+function buildEvents(apiClasses, lang, weeksAfterStart = DEFAULT_WEEKS_AFTER_START) {
   const todayKey = toLocalDateKey(new Date());
 
   return apiClasses
     .filter((c) => {
       if (!c.date) return false;
-      const lastDate = c.duration_weeks
-        ? toLocalDateKey(new Date(new Date(c.date + "T12:00:00").getTime() + (c.duration_weeks - 1) * 7 * 86400000))
-        : c.date;
+      const lastDate = c.duration_weeks ? addDays(c.date, (c.duration_weeks - 1) * 7) : c.date;
       if (lastDate < todayKey) return false;
+      const ongoing = c.show_start_date === 0;
+      if (!ongoing && todayKey >= addDays(c.date, weeksAfterStart * 7)) return false;
       return true;
     })
     .map((c) => {
@@ -210,6 +224,7 @@ function buildEvents(apiClasses, lang) {
         shortName: shortTitle(name),
         desc,
         startDate: c.date,
+        showStart: c.show_start_date !== 0,
         price: c.price,
         link: c.square_link || null,
         isSummer: !!c.is_summer,
@@ -277,20 +292,23 @@ export default function UpcomingCalendar() {
 
   const [apiClasses, setApiClasses] = useState([]);
   const [apiTroupes, setApiTroupes] = useState([]);
+  const [weeksAfterStart, setWeeksAfterStart] = useState(DEFAULT_WEEKS_AFTER_START);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     Promise.all([
       fetch("https://api.swingconnexion.com/public/classes").then((r) => r.json()).catch(() => []),
       fetch("https://api.swingconnexion.com/public/troupes").then((r) => r.json()).catch(() => []),
-    ]).then(([classes, troupes]) => {
+      fetch("https://api.swingconnexion.com/public/schedule-settings").then((r) => r.json()).catch(() => ({})),
+    ]).then(([classes, troupes, settings]) => {
       setApiClasses(Array.isArray(classes) ? classes : []);
       setApiTroupes(Array.isArray(troupes) ? troupes : []);
+      if (Number.isFinite(settings?.weeks_after_start)) setWeeksAfterStart(settings.weeks_after_start);
       setLoading(false);
     });
   }, []);
 
-  const classEvents = buildEvents(apiClasses, lang);
+  const classEvents = buildEvents(apiClasses, lang, weeksAfterStart);
   const troupeEvents = buildTroupeEvents(apiTroupes, lang);
   const events = [...classEvents, ...troupeEvents];
   const byDay = groupByDay(events);
@@ -303,7 +321,11 @@ export default function UpcomingCalendar() {
     byDay[dayIndex].filter((e) => e.timeKey === timeKey);
 
   const uiTimeLabel = lang === "fr" ? "Heure" : "Time";
-  const uiStartsLabel = lang === "fr" ? "Débute" : "Starts";
+  // "Starts January 12th" before the first class, "Started on December 9th" after.
+  const startLabel = (e) =>
+    e.isOngoing
+      ? `${lang === "fr" ? "A débuté le" : "Started on"} ${formatHumanDate(e.startDate, lang)}`
+      : `${lang === "fr" ? "Débute" : "Starts"} ${formatHumanDate(e.startDate, lang)}`;
   const uiEmpty =
     lang === "fr"
       ? "Aucun cours à venir pour le moment."
@@ -395,8 +417,8 @@ export default function UpcomingCalendar() {
                             <div className="text-base font-semibold leading-tight truncate">{e.shortName}</div>
                             <div className="mt-0.5 text-sm text-white/60">
                               {fmtTimeLabel(e.timeKey)}
-                              {!e.isTroupe && e.startDate && (
-                                <span className="ml-2 text-white/40">· {uiStartsLabel} {formatHumanDate(e.startDate, lang)}</span>
+                              {!e.isTroupe && e.showStart && e.startDate && (
+                                <span className="ml-2 text-white/40">· {startLabel(e)}</span>
                               )}
                               {!e.isTroupe && e.durationMins && (
                                 <span className="ml-2 text-white/40">· {fmtDuration(e.durationMins)}</span>
@@ -463,10 +485,8 @@ export default function UpcomingCalendar() {
                                   {e.isDropin && <DropInHat lang={lang} />}
                                   {almostFullRoles(e).length > 0 && <AlmostFullFlame lows={almostFullRoles(e)} lang={lang} />}
                                   <div className="text-sm font-semibold leading-tight text-white">{e.shortName}</div>
-                                  {!e.isTroupe && (
-                                    <div className="text-xs text-white/70 mt-0.5">
-                                      {uiStartsLabel} {formatHumanDate(e.startDate, lang)}
-                                    </div>
+                                  {!e.isTroupe && e.showStart && (
+                                    <div className="text-xs text-white/70 mt-0.5">{startLabel(e)}</div>
                                   )}
                                 </CardWrapper>
                               ))}
