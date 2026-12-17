@@ -122,7 +122,7 @@ function DropInHat({ lang }) {
 // capacity data on this endpoint, so they never flag.
 const ALMOST_FULL_MAX = 3;
 function almostFullRoles(e) {
-  if (e.isTroupe) return [];
+  if (e.isTroupe || !e.hasRoles) return []; // no roles (a solo class): nothing per role to flag
   const lows = [];
   if (e.spotsLeftLeads != null && e.spotsLeftLeads >= 0 && e.spotsLeftLeads <= ALMOST_FULL_MAX) {
     lows.push({ role: "leads", count: e.spotsLeftLeads });
@@ -225,6 +225,7 @@ function buildEvents(apiClasses, lang, weeksAfterStart = DEFAULT_WEEKS_AFTER_STA
         desc,
         startDate: c.date,
         showStart: c.show_start_date !== 0,
+        hasRoles: c.has_roles !== 0,
         price: c.price,
         link: c.square_link || null,
         isSummer: !!c.is_summer,

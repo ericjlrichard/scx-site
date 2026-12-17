@@ -586,6 +586,11 @@ export default function SignUp() {
   const summerBundle = selectedClasses.length === 2 && selectedClasses.every((c) => !!c.is_summer);
   // isPassMode: a pass was pre-selected via ?class=ID — skips class listing, goes straight to info step
   const isPassMode = selectedClasses.length === 1 && !!selectedClasses[0]?.is_pass;
+  // Ask for a role only when something chosen has roles: a class with them
+  // off in Dome (has_roles = 0, e.g. a solo class) is saved as "versatile".
+  const dropinClassIds = Object.entries(dropinSelections).filter(([, w]) => w.length > 0).map(([id]) => Number(id));
+  const chosenClasses = classes.filter((c) => selectedIds.has(c.id) || dropinClassIds.includes(Number(c.id)));
+  const needsRole = !isPassMode && chosenClasses.some((c) => c.has_roles !== 0);
 
   const contributorRebatePct = domeUser?.class_rebate > 0 ? Number(domeUser.class_rebate) : 0;
 
@@ -656,7 +661,7 @@ export default function SignUp() {
     if (!form.firstName.trim()) e.firstName = locale === "fr" ? "Requis" : "Required";
     if (!form.lastName.trim()) e.lastName = locale === "fr" ? "Requis" : "Required";
     if (!form.email.trim() || !/\S+@\S+\.\S+/.test(form.email)) e.email = locale === "fr" ? "Courriel invalide" : "Invalid email";
-    if (!isPassMode && !form.role) e.role = locale === "fr" ? "Veuillez choisir un rôle" : "Please choose a role";
+    if (needsRole && !form.role) e.role = locale === "fr" ? "Veuillez choisir un rôle" : "Please choose a role";
     return e;
   }
 
@@ -718,7 +723,7 @@ export default function SignUp() {
           lastName: form.lastName,
           email: form.email,
           phone: form.phone,
-          role: form.role,
+          role: needsRole ? form.role : "versatile",
           classIds: Array.from(selectedIds),
           dropinSelections: Object.fromEntries(
             Object.entries(dropinSelections).filter(([, w]) => w.length > 0)
@@ -1144,7 +1149,7 @@ export default function SignUp() {
                       />
                     </div>
 
-                    {!isPassMode && (
+                    {needsRole && (
                       <div>
                         <label className="block text-[11px] uppercase tracking-wide text-white/70 mb-2">
                           {locale === "fr" ? "Rôle" : "Role"} *
@@ -1370,7 +1375,7 @@ export default function SignUp() {
                   <p className="text-white font-semibold">{form.firstName} {form.lastName}</p>
                   <p className="text-white/70 text-sm">{form.email}</p>
                   {form.phone && <p className="text-white/70 text-sm">{form.phone}</p>}
-                  {!isPassMode && (
+                  {needsRole && (
                     <p className="text-white/70 text-sm capitalize mt-1">
                       {locale === "fr" ? "Rôle : " : "Role: "}{form.role}
                     </p>
