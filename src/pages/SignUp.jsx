@@ -139,15 +139,18 @@ function RoleButton({ value, selected, onClick, children }) {
 
 const DESC_LIMIT = 100;
 
+// The class's drop-in dates still to come, without the weeks it doesn't run
+// (skip_dates, set in Dome → Classes: holidays and such).
 function getWeekDates(cls) {
   if (!cls.date || !cls.duration_weeks) return [];
   const today = new Date().toISOString().slice(0, 10);
+  const noClass = new Set(Array.isArray(cls.skip_dates) ? cls.skip_dates : []);
   const dates = [];
   const start = new Date(cls.date + "T12:00:00");
   for (let i = 0; i < cls.duration_weeks; i++) {
     const d = new Date(start.getTime() + i * 7 * 86400000);
     const dateStr = d.toISOString().slice(0, 10);
-    if (dateStr >= today) dates.push(dateStr);
+    if (dateStr >= today && !noClass.has(dateStr)) dates.push(dateStr);
   }
   return dates;
 }
